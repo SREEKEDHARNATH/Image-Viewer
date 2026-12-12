@@ -3,6 +3,7 @@
 #include "SDL_error.h"
 #include "SDL_events.h"
 #include "SDL_render.h"
+#include "SDL_shape.h"
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "SDL_image.h"

@@ -6,6 +6,7 @@
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "SDL_image.h"
+#include "listeners.hpp"
 #include <iostream>
 #include <string>
 
@@ -26,12 +27,20 @@ void ivRun(){
                 case SDL_QUIT:
                     running=false;
                     break;
+                case SDL_KEYUP:
+                case SDL_KEYDOWN:
+                    ivKReg(e.key);
+                    break;
             }
         }
 
+        if (ivKIsPressed(SDLK_ESCAPE)){
+            running=false;
+        }
         SDL_RenderClear(ivGetRenderer());
         SDL_RenderPresent(ivGetRenderer());
 
+        ivKUpdate();
         SDL_Delay(16);
     }
 }

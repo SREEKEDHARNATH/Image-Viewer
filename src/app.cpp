@@ -31,6 +31,16 @@ void ivRun(){
                 case SDL_KEYDOWN:
                     ivKReg(e.key);
                     break;
+                case SDL_MOUSEMOTION:
+                    ivMReg(e.motion);
+                    break;
+                case SDL_MOUSEWHEEL:
+                    ivMReg(e.wheel);
+                    break;
+                case SDL_MOUSEBUTTONUP:
+                case SDL_MOUSEBUTTONDOWN:
+                    ivMReg(e.button);
+                    break;
             }
         }
 
@@ -41,6 +51,7 @@ void ivRun(){
         SDL_RenderPresent(ivGetRenderer());
 
         ivKUpdate();
+        ivMUpdate();
         SDL_Delay(16);
     }
 }

@@ -2,7 +2,7 @@
 #include "SDL_render.h"
 #include "SDL_video.h"
 
-void ivRun();
+void ivRun(int argc,char** argv);
 void ivQuit();
 SDL_Window* ivGetWindow();
 SDL_Renderer* ivGetRenderer();

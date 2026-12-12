@@ -1,6 +1,6 @@
 #include "app.hpp"
 
-int main(){
-    ivRun();
+int main(int argc, char** argv){
+    ivRun(argc,argv);
     ivQuit();
 }

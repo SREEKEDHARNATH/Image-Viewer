@@ -10,10 +10,53 @@
 #include "listeners.hpp"
 #include <iostream>
 #include <string>
+#include <format>
 
-bool init();
-void ivRun(){
-    if (!init()){
+SDL_Window* window;
+SDL_Renderer* renderer;
+int w=1280;
+int h=720;
+std::string title="Image Viewer";
+
+ivImage img;
+
+bool init(int argc,char** argv){
+    int img_flags = IMG_INIT_JPG | IMG_INIT_PNG;
+    if (SDL_Init(SDL_INIT_EVERYTHING)){
+        return false;
+    }
+    if ((IMG_Init(img_flags) & img_flags) != img_flags){
+        return false;
+    }
+    if (!(window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED, ivGetW(), ivGetH(), SDL_WINDOW_HIDDEN))){
+        return false;
+    }
+    if (!(renderer=SDL_CreateRenderer(window, -1,0))){
+        return false;
+    }
+    int j=0;
+    for (int i=1;i<argc;i++){
+        std::string msg = argv[i];
+        if (msg.size() > 3){
+            j++;
+            img.set(msg.c_str());
+            title=std::format("[1/{}] {}", j, msg);
+        }
+    }
+    if (img.get().get()){
+        w=img.r.w;
+        h=img.r.h;
+        SDL_SetWindowSize(window, w, h);
+        SDL_SetWindowMaximumSize(window, w+200, h+200);
+        SDL_SetWindowTitle(window, title.c_str());
+    }
+    SDL_SetWindowMinimumSize(window, 200, 200);
+    SDL_SetWindowResizable(window, SDL_TRUE);
+    return true;
+}
+
+void ivRun(int argc,char** argv){
+    if (!init(argc,argv)){
         std::cerr << SDL_GetError() << "\n";
         return;
     }
@@ -21,7 +64,6 @@ void ivRun(){
     SDL_Event e;
     bool running=true;
 
-    ivImage i(255,0,0);
     SDL_ShowWindow(ivGetWindow());
     while (running){
         while (SDL_PollEvent(&e)){
@@ -50,7 +92,7 @@ void ivRun(){
             running=false;
         }
         SDL_RenderClear(ivGetRenderer());
-        i.draw();
+        img.draw();
         SDL_RenderPresent(ivGetRenderer());
 
         ivKUpdate();
@@ -59,28 +101,6 @@ void ivRun(){
     }
 }
 
-SDL_Window* window;
-SDL_Renderer* renderer;
-int w=1280;
-int h=720;
-std::string title="Image Viewer";
-
-bool init(){
-    int img_flags = IMG_INIT_JPG | IMG_INIT_PNG;
-    if (SDL_Init(SDL_INIT_EVERYTHING)){
-        return false;
-    }
-    if ((IMG_Init(img_flags) & img_flags) != img_flags){
-        return false;
-    }
-    if (!(window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED, ivGetW(), ivGetH(), SDL_WINDOW_HIDDEN))){
-        return false;
-    }
-    if (!(renderer=SDL_CreateRenderer(window, -1,0))){
-        return false;
-    }
-    return true;
-}
 void ivQuit(){
     if (renderer){
         SDL_DestroyRenderer(renderer);

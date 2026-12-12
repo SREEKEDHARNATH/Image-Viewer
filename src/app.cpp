@@ -6,6 +6,7 @@
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "SDL_image.h"
+#include "api.hpp"
 #include "listeners.hpp"
 #include <iostream>
 #include <string>
@@ -20,6 +21,7 @@ void ivRun(){
     SDL_Event e;
     bool running=true;
 
+    ivImage i(255,0,0);
     SDL_ShowWindow(ivGetWindow());
     while (running){
         while (SDL_PollEvent(&e)){
@@ -48,6 +50,7 @@ void ivRun(){
             running=false;
         }
         SDL_RenderClear(ivGetRenderer());
+        i.draw();
         SDL_RenderPresent(ivGetRenderer());
 
         ivKUpdate();

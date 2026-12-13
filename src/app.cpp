@@ -2,6 +2,7 @@
 #include "SDL.h"
 #include "SDL_error.h"
 #include "SDL_events.h"
+#include "SDL_keycode.h"
 #include "SDL_render.h"
 #include "SDL_timer.h"
 #include "SDL_video.h"
@@ -72,6 +73,7 @@ void ivRun(int argc,char** argv){
     SDL_Event e;
     bool running=true;
     float zoomfactor=1;
+    ivImage bg("assets/bg-img.png",false);
 
     SDL_ShowWindow(ivGetWindow());
     while (running){
@@ -118,20 +120,22 @@ void ivRun(int argc,char** argv){
                 setwindowasimage(img[j-1].path);
             }
         }
+        bool shift = ivKIsDown(SDLK_LSHIFT) || ivKIsDown(SDLK_RSHIFT);
         if (ivKIsPressed(SDLK_UP)){
             if (zoomfactor < 10){
-                zoomfactor+=0.1;
+                zoomfactor+=(shift ? 0.5 : 0.1);
             }
         }
         if (ivKIsPressed(SDLK_DOWN)){
-            if (zoomfactor > 0.1){
-                zoomfactor-=0.1;
+            if (zoomfactor > (shift ? 0.5 : 0.1)){
+                zoomfactor-=(shift ? 0.5 : 0.1);
             }
         }
         if (ivKIsPressed(SDLK_r)){
             zoomfactor=1;
         }
         SDL_RenderClear(ivGetRenderer());
+        bg.draw();
         if (j!=0){
             auto r = img[j-1].r;
             img[j-1].r.w*=zoomfactor;

@@ -8,6 +8,7 @@
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "SDL_image.h"
+#include "SDL_ttf.h"
 #include "api.hpp"
 #include "listeners.hpp"
 #include <iostream>
@@ -43,6 +44,9 @@ bool init(int argc,char** argv){
     if ((IMG_Init(img_flags) & img_flags) != img_flags){
         return false;
     }
+    if (TTF_Init()){
+        return false;
+    }
     if (!(window = SDL_CreateWindow(title.c_str(), SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED, ivGetW(), ivGetH(), SDL_WINDOW_HIDDEN))){
         return false;
     }
@@ -65,6 +69,19 @@ bool init(int argc,char** argv){
     return true;
 }
 
+void centreimage(){
+    if (j!=0){
+        auto& r = img[j-1].r;
+        int diffw=(w-r.w)/2;
+        int diffh=(h-r.h)/2;
+        
+        r.x=0;
+        r.y=0;
+        r.x += diffw;
+        r.y += diffh;
+    }
+}
+
 void ivRun(int argc,char** argv){
     if (!init(argc,argv)){
         std::cerr << SDL_GetError() << "\n";
@@ -74,7 +91,9 @@ void ivRun(int argc,char** argv){
     SDL_Event e;
     bool running=true;
     float zoomfactor=1;
-    ivImage bg("assets/bg-img.png",false);
+    ivImage bg("assets/bg-img.png");
+    bg.r.w*=4;
+    bg.r.h*=4;
 
     SDL_ShowWindow(ivGetWindow());
     while (running){
@@ -99,11 +118,12 @@ void ivRun(int argc,char** argv){
                     break;
             }
         }
-
+        SDL_GetWindowSize(window, &w, &h);
         if (ivKIsPressed(SDLK_ESCAPE)){
             running=false;
         }
-        if (ivKIsPressed(SDLK_RIGHT) || ivMIsPressed(SDL_BUTTON_RIGHT)){
+        bool shift = ivKIsDown(SDLK_LSHIFT) || ivKIsDown(SDLK_RSHIFT);
+        if (ivKIsPressed(SDLK_RIGHT) || (ivMIsPressed(SDL_BUTTON_LEFT) && shift)){
             j++;
             if (j > img.size()){
                 j--;
@@ -112,7 +132,7 @@ void ivRun(int argc,char** argv){
                 setwindowasimage(img[j-1].path);
             }
         }
-        if (ivKIsPressed(SDLK_LEFT) || ivMIsPressed(SDL_BUTTON_LEFT)){
+        if (ivKIsPressed(SDLK_LEFT) || (ivMIsPressed(SDL_BUTTON_RIGHT) && shift)){
             j--;
             if (j < 1){
                 j++;
@@ -121,22 +141,36 @@ void ivRun(int argc,char** argv){
                 setwindowasimage(img[j-1].path);
             }
         }
-        bool shift = ivKIsDown(SDLK_LSHIFT) || ivKIsDown(SDLK_RSHIFT);
-        if (ivKIsPressed(SDLK_UP) || (ivMGetScrlY() > 0)){
+        if (ivKIsDown(SDLK_UP)){
             if (zoomfactor < 10){
-                zoomfactor += (shift ? 0.5 : 0.1);
+                zoomfactor += (shift ? 0.1 : 0.01);
             }
         }
-        if (ivKIsPressed(SDLK_DOWN) || (ivMGetScrlY() < 0)){
+        if (ivKIsDown(SDLK_DOWN)){
             if (zoomfactor > (shift ? 0.5 : 0.1)){
-                zoomfactor -= (shift ? 0.5 : 0.1);
+                zoomfactor -= (shift ? 0.1 : 0.01);
             }
         }
         if (ivKIsPressed(SDLK_r) || ivMIsPressed(SDL_BUTTON_MIDDLE)){
             zoomfactor=1;
         }
+        if (ivKIsPressed(SDLK_c)){
+            centreimage();
+        }
         SDL_RenderClear(ivGetRenderer());
-        bg.draw();
+        auto initalr = bg.r;
+        int curx=0,cury=0;
+        while (cury < h){
+            bg.r.x=curx;
+            bg.r.y=cury;
+            bg.draw();
+            curx+=bg.r.w;
+            if (curx > w){
+                curx=0;
+                cury+=bg.r.h;
+            }
+        }
+        bg.r=initalr;
         if (j!=0){
             auto r = img[j-1].r;
             img[j-1].r.w*=zoomfactor;
@@ -159,6 +193,7 @@ void ivQuit(){
     if (window){
         SDL_DestroyWindow(window);
     }
+    TTF_Quit();
     IMG_Quit();
     SDL_Quit();
 }

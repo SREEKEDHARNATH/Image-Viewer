@@ -1,10 +1,12 @@
 #include "api.hpp"
+#include "SDL_error.h"
 #include "SDL_image.h"
 #include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_surface.h"
 #include "SDL_ttf.h"
 #include "app.hpp"
+#include <format>
 #include <iostream>
 #include <memory>
 
@@ -25,7 +27,7 @@ void ivImage::set(const char* name,bool autoset){
     auto t = IMG_LoadTexture(ivGetRenderer(), name);
 
     if (!t){
-        std::cerr << IMG_GetError() << "\n";
+        std::cerr << std::format("\033[31m{}\033[0m",SDL_GetError()) << "\n";
         return;
     }
 
@@ -39,7 +41,7 @@ void ivImage::set(Uint8 re,Uint8 g,Uint8 b,int w, int h,bool autoset){
     auto surf = SDL_CreateRGBSurface(0, w, h, 32, 0, 0, 0, 0);
 
     if (!surf){
-        std::cerr << SDL_GetError() << "\n";
+        std::cerr << std::format("\033[31m{}\033[0m",SDL_GetError()) << "\n";
         return;
     }
 
@@ -50,7 +52,7 @@ void ivImage::set(Uint8 re,Uint8 g,Uint8 b,int w, int h,bool autoset){
     SDL_FreeSurface(surf);
 
     if (!t){
-        std::cerr << SDL_GetError() << "\n";
+        std::cerr << std::format("\033[31m{}\033[0m",SDL_GetError()) << "\n";
         return;
     }
 
@@ -99,7 +101,7 @@ ivFont::ivFont(TTF_Font* f){
 void ivFont::set(const char* name, int ptsize){
     auto f = TTF_OpenFont(name, ptsize);
     if (!f){
-        std::cerr << TTF_GetError() << "\n";
+        std::cerr << std::format("\033[31m{}\033[0m",SDL_GetError()) << "\n";
         return;
     }
     ptr.reset(f,TTF_CloseFont);
@@ -111,4 +113,33 @@ void ivFont::set(TTF_Font* f){
 }
 std::shared_ptr<TTF_Font> ivFont::get(){
     return ptr;
+}
+
+ivText::ivText(ivFont&f, const char* txt,SDL_Color fg){
+    set(f,txt,fg);
+}
+void ivText::set(ivFont&f, const char* txt,SDL_Color fg){
+    if (std::string(txt).empty()){
+        std::cerr << std::format("\033[31m{}\033[0m","in ivText txt arg cant be empty\n") << "\n";
+        return;
+    }
+    auto surf = TTF_RenderUTF8_Blended(f.get().get(), txt, fg);
+    if (!surf){
+        std::cerr << std::format("\033[31m{}\033[0m",SDL_GetError()) << "\n";
+        return;
+    }
+    auto t =SDL_CreateTextureFromSurface(ivGetRenderer(),surf);
+    SDL_FreeSurface(surf);
+    if (!t){
+        std::cerr << std::format("\033[31m{}\033[0m",SDL_GetError()) << "\n";
+        return;
+    }
+    i.set(t);
+    text=txt;
+}
+void ivText::draw(){
+    i.draw();
+}
+std::string ivText::getText(){
+    return text;
 }

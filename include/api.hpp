@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_ttf.h"
 #include <memory>
@@ -31,4 +32,14 @@ class ivFont{
         void set(const char* name, int ptsize=32);
         void set(TTF_Font* f);
         std::shared_ptr<TTF_Font> get();
+};
+
+class ivText{
+    std::string text;
+    public:
+        ivImage i;
+        ivText(ivFont&f, const char* txt,SDL_Color fg={255,255,255,255});
+        void set(ivFont&f, const char* txt,SDL_Color fg={255,255,255,255});
+        void draw();
+        std::string getText();
 };

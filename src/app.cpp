@@ -3,6 +3,7 @@
 #include "SDL_error.h"
 #include "SDL_events.h"
 #include "SDL_keycode.h"
+#include "SDL_mouse.h"
 #include "SDL_render.h"
 #include "SDL_timer.h"
 #include "SDL_video.h"
@@ -102,7 +103,7 @@ void ivRun(int argc,char** argv){
         if (ivKIsPressed(SDLK_ESCAPE)){
             running=false;
         }
-        if (ivKIsPressed(SDLK_RIGHT)){
+        if (ivKIsPressed(SDLK_RIGHT) || ivMIsPressed(SDL_BUTTON_RIGHT)){
             j++;
             if (j > img.size()){
                 j--;
@@ -111,7 +112,7 @@ void ivRun(int argc,char** argv){
                 setwindowasimage(img[j-1].path);
             }
         }
-        if (ivKIsPressed(SDLK_LEFT)){
+        if (ivKIsPressed(SDLK_LEFT) || ivMIsPressed(SDL_BUTTON_LEFT)){
             j--;
             if (j < 1){
                 j++;
@@ -121,17 +122,17 @@ void ivRun(int argc,char** argv){
             }
         }
         bool shift = ivKIsDown(SDLK_LSHIFT) || ivKIsDown(SDLK_RSHIFT);
-        if (ivKIsPressed(SDLK_UP)){
+        if (ivKIsPressed(SDLK_UP) || (ivMGetScrlY() > 0)){
             if (zoomfactor < 10){
-                zoomfactor+=(shift ? 0.5 : 0.1);
+                zoomfactor += (shift ? 0.5 : 0.1);
             }
         }
-        if (ivKIsPressed(SDLK_DOWN)){
+        if (ivKIsPressed(SDLK_DOWN) || (ivMGetScrlY() < 0)){
             if (zoomfactor > (shift ? 0.5 : 0.1)){
-                zoomfactor-=(shift ? 0.5 : 0.1);
+                zoomfactor -= (shift ? 0.5 : 0.1);
             }
         }
-        if (ivKIsPressed(SDLK_r)){
+        if (ivKIsPressed(SDLK_r) || ivMIsPressed(SDL_BUTTON_MIDDLE)){
             zoomfactor=1;
         }
         SDL_RenderClear(ivGetRenderer());

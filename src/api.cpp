@@ -32,6 +32,7 @@ void ivImage::set(const char* name,bool autoset){
     if (autoset){
         setD();
     }
+    path=name;
 }
 void ivImage::set(Uint8 re,Uint8 g,Uint8 b,int w, int h,bool autoset){
     auto surf = SDL_CreateRGBSurface(0, w, h, 32, 0, 0, 0, 0);

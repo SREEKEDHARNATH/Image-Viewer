@@ -5,6 +5,7 @@
 class ivImage{
     std::shared_ptr<SDL_Texture> ptr;
     public:
+        std::string path="";
         SDL_Rect r={0,0,0,0};
         ivImage();
         ivImage(const char* name,bool autoset=true);

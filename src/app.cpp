@@ -3,7 +3,6 @@
 #include "SDL_error.h"
 #include "SDL_events.h"
 #include "SDL_render.h"
-#include "SDL_shape.h"
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "SDL_image.h"
@@ -12,6 +11,7 @@
 #include <iostream>
 #include <string>
 #include <format>
+#include <vector>
 
 SDL_Window* window;
 SDL_Renderer* renderer;
@@ -19,8 +19,20 @@ int w=1280;
 int h=720;
 std::string title="Image Viewer";
 
-ivImage img;
+std::vector<ivImage> img;
+size_t j=0;
 
+void setwindowasimage(std::string& msg){
+    if (img[j-1].get().get()){
+        title=std::format("[{}/{}] {}",j, img.size(), msg);
+        w=img[j-1].r.w;
+        h=img[j-1].r.h;
+        SDL_SetWindowSize(window, w, h);
+        SDL_SetWindowMaximumSize(window, w+200, h+200);
+        SDL_SetWindowMinimumSize(window, w-20, h-20);
+        SDL_SetWindowTitle(window, title.c_str());
+    }
+}
 bool init(int argc,char** argv){
     int img_flags = IMG_INIT_JPG | IMG_INIT_PNG;
     if (SDL_Init(SDL_INIT_EVERYTHING)){
@@ -35,23 +47,18 @@ bool init(int argc,char** argv){
     if (!(renderer=SDL_CreateRenderer(window, -1,0))){
         return false;
     }
-    int j=0;
     for (int i=1;i<argc;i++){
         std::string msg = argv[i];
         if (msg.size() > 3){
             j++;
-            img.set(msg.c_str());
-            title=std::format("[1/{}] {}", j, msg);
+            img.emplace_back(msg.c_str());
+            while (img[j-1].r.w > w || img[j-1].r.h > h){
+                img[j-1].r.w/=1.1;
+                img[j-1].r.h/=1.1;
+            }
+            setwindowasimage(msg);
         }
     }
-    if (img.get().get()){
-        w=img.r.w;
-        h=img.r.h;
-        SDL_SetWindowSize(window, w, h);
-        SDL_SetWindowMaximumSize(window, w+200, h+200);
-        SDL_SetWindowTitle(window, title.c_str());
-    }
-    SDL_SetWindowMinimumSize(window, 200, 200);
     SDL_SetWindowResizable(window, SDL_TRUE);
     return true;
 }
@@ -64,6 +71,7 @@ void ivRun(int argc,char** argv){
 
     SDL_Event e;
     bool running=true;
+    float zoomfactor=1;
 
     SDL_ShowWindow(ivGetWindow());
     while (running){
@@ -92,8 +100,45 @@ void ivRun(int argc,char** argv){
         if (ivKIsPressed(SDLK_ESCAPE)){
             running=false;
         }
+        if (ivKIsPressed(SDLK_RIGHT)){
+            j++;
+            if (j > img.size()){
+                j--;
+            }
+            else {
+                setwindowasimage(img[j-1].path);
+            }
+        }
+        if (ivKIsPressed(SDLK_LEFT)){
+            j--;
+            if (j < 1){
+                j++;
+            }
+            else {
+                setwindowasimage(img[j-1].path);
+            }
+        }
+        if (ivKIsPressed(SDLK_UP)){
+            if (zoomfactor < 10){
+                zoomfactor+=0.1;
+            }
+        }
+        if (ivKIsPressed(SDLK_DOWN)){
+            if (zoomfactor > 0.1){
+                zoomfactor-=0.1;
+            }
+        }
+        if (ivKIsPressed(SDLK_r)){
+            zoomfactor=1;
+        }
         SDL_RenderClear(ivGetRenderer());
-        img.draw();
+        if (j!=0){
+            auto r = img[j-1].r;
+            img[j-1].r.w*=zoomfactor;
+            img[j-1].r.h*=zoomfactor;
+            img[j-1].draw();
+            img[j-1].r=r;
+        }
         SDL_RenderPresent(ivGetRenderer());
 
         ivKUpdate();

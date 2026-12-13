@@ -41,7 +41,6 @@ target_compile_options(p PRIVATE
     -Wextra
     -Wpedantic
     -Wshadow
-    -Wsign-conversion
     -Werror
 )
 

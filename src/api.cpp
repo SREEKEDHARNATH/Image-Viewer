@@ -3,6 +3,7 @@
 #include "SDL_pixels.h"
 #include "SDL_render.h"
 #include "SDL_surface.h"
+#include "SDL_ttf.h"
 #include "app.hpp"
 #include <iostream>
 #include <memory>
@@ -83,5 +84,31 @@ void ivImage::draw(){
     }
 }
 std::shared_ptr<SDL_Texture> ivImage::get(){
+    return ptr;
+}
+
+ivFont::ivFont(){
+
+}
+ivFont::ivFont(const char* name, int ptsize){
+    set(name,ptsize);
+}
+ivFont::ivFont(TTF_Font* f){
+    set(f);
+}
+void ivFont::set(const char* name, int ptsize){
+    auto f = TTF_OpenFont(name, ptsize);
+    if (!f){
+        std::cerr << TTF_GetError() << "\n";
+        return;
+    }
+    ptr.reset(f,TTF_CloseFont);
+}
+void ivFont::set(TTF_Font* f){
+    if (f){
+        ptr.reset(f,TTF_CloseFont);
+    }
+}
+std::shared_ptr<TTF_Font> ivFont::get(){
     return ptr;
 }

@@ -94,6 +94,7 @@ void ivRun(int argc,char** argv){
     ivImage bg("assets/bg-img.png");
     bg.r.w*=4;
     bg.r.h*=4;
+    ivFont font("assets/font.ttf");
 
     SDL_ShowWindow(ivGetWindow());
     while (running){

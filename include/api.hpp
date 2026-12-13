@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SDL_render.h"
+#include "SDL_ttf.h"
 #include <memory>
 class ivImage{
     std::shared_ptr<SDL_Texture> ptr;
@@ -19,4 +20,15 @@ class ivImage{
         void setD();
         void draw();
         std::shared_ptr<SDL_Texture> get();
+};
+
+class ivFont{
+    std::shared_ptr<TTF_Font> ptr;
+    public:
+        ivFont();
+        ivFont(const char* name, int ptsize=32);
+        ivFont(TTF_Font* f);
+        void set(const char* name, int ptsize=32);
+        void set(TTF_Font* f);
+        std::shared_ptr<TTF_Font> get();
 };

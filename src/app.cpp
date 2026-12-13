@@ -5,6 +5,7 @@
 #include "SDL_keycode.h"
 #include "SDL_mouse.h"
 #include "SDL_render.h"
+#include "SDL_stdinc.h"
 #include "SDL_timer.h"
 #include "SDL_video.h"
 #include "SDL_image.h"
@@ -92,8 +93,8 @@ void ivRun(int argc,char** argv){
     bool running=true;
     float zoomfactor=1;
     ivImage bg("assets/bg-img.png");
-    bg.r.w*=4;
-    bg.r.h*=4;
+    bg.r.w*=3;
+    bg.r.h*=3;
     ivFont font("assets/font.ttf");
 
     SDL_ShowWindow(ivGetWindow());
@@ -157,6 +158,16 @@ void ivRun(int argc,char** argv){
         }
         if (ivKIsPressed(SDLK_c)){
             centreimage();
+        }
+        if (ivKIsPressed(SDLK_b)){
+            static bool b=false;
+            SDL_SetWindowBordered(window, (SDL_bool)b);
+            b=!b;
+        }
+        if (ivKIsPressed(SDLK_f)){
+            static bool f=false;
+            SDL_SetWindowFullscreen(window, (SDL_bool)f);
+            f=!f;
         }
         SDL_RenderClear(ivGetRenderer());
         auto initalr = bg.r;

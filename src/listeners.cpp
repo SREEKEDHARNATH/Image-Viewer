@@ -86,4 +86,6 @@ void ivMUpdate(){
     for (int i=0;i<3;i++){
         prvbuttons[i]=buttons[i];
     }
+    scrlx=0;
+    scrly=0;
 }

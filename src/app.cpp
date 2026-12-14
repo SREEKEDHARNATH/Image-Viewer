@@ -4,6 +4,7 @@
 #include "SDL_events.h"
 #include "SDL_keycode.h"
 #include "SDL_mouse.h"
+#include "SDL_rect.h"
 #include "SDL_render.h"
 #include "SDL_stdinc.h"
 #include "SDL_timer.h"
@@ -12,6 +13,7 @@
 #include "SDL_ttf.h"
 #include "api.hpp"
 #include "listeners.hpp"
+#include <cstddef>
 #include <iostream>
 #include <string>
 #include <format>
@@ -26,9 +28,12 @@ int h=-1;
 std::vector<ivImage> img;
 size_t j=0;
 
-void setwindowasimage(std::string& msg){
+SDL_Cursor* pointer=NULL;
+SDL_Cursor* hand=NULL;
+
+void setwindowasimage(){
     if (img[j-1].get().get()){
-        title=std::format("[{}/{}] {}",j, img.size(), msg);
+        title=std::format("[{}/{}] {}",j, img.size(), img[j-1].path);
         w=img[j-1].r.w;
         h=img[j-1].r.h;
         SDL_SetWindowSize(window, w, h);
@@ -59,13 +64,34 @@ bool init(int argc,char** argv){
         return false;
     }
     bool hidewarnings=false;
+    bool pngonly=false,jpgonly=false;
     for (int i=1;i<argc;i++){
         std::string msg = argv[i];
         if (msg.size() > 3){
             if (msg == "-nowarn"){
                 hidewarnings=true;
             }
+            else if (msg == "-pngonly"){
+                if (!jpgonly){
+                    pngonly=true;
+                }
+            }
+            else if (msg == "-jpgonly"){
+                if (!pngonly){
+                    jpgonly=true;
+                }
+            }
             else {
+                if (pngonly){
+                    if (msg.find(".png") == msg.npos){
+                        continue;
+                    }
+                }
+                if (jpgonly){
+                    if (msg.find(".jpg") == msg.npos){
+                        continue;
+                    }
+                }
                 j++;
                 img.emplace_back(msg.c_str());
                 if ((img[j-1].r.w > w || img[j-1].r.h > h) && !hidewarnings){
@@ -76,12 +102,18 @@ bool init(int argc,char** argv){
                     img[j-1].r.h/=1.1;
                 }
                 if ((i+1) == argc){
-                    setwindowasimage(msg);
+                    setwindowasimage();
                 }
             }
         }
     }
     SDL_SetWindowResizable(window, SDL_TRUE);
+    if (!(pointer = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_ARROW))){
+        return false;
+    }
+    if (!(hand = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_HAND))){
+        return false;
+    }
     return true;
 }
 
@@ -113,6 +145,11 @@ void ivRun(int argc,char** argv){
     ivFont font("assets/font.ttf",16);
     ivText t(font,"ZoomFactor:- 0",{121,255,0,255});
 
+    SDL_Rect mouse={0,0,1,1};
+    SDL_Rect lmouse={0,0,1,1};
+    SDL_Rect update={0,0,0,0};
+    bool first=true;
+
     SDL_ShowWindow(ivGetWindow());
     while (running){
         while (SDL_PollEvent(&e)){
@@ -136,8 +173,11 @@ void ivRun(int argc,char** argv){
                     break;
             }
         }
+        bool shift = ivKIsDown(SDLK_LSHIFT) || ivKIsDown(SDLK_RSHIFT);
+        bool ctrl=ivKIsDown(SDLK_LCTRL) || ivKIsDown(SDLK_RCTRL);
+
         SDL_GetWindowSize(window, &w, &h);
-        if (ivKIsPressed(SDLK_ESCAPE)){
+        if (ivKIsPressed(SDLK_ESCAPE) || (ctrl && ivKIsPressed(SDLK_q)) || ivKIsPressed(SDLK_F4)){
             running=false;
         }
         SDL_RenderClear(ivGetRenderer());
@@ -155,33 +195,118 @@ void ivRun(int argc,char** argv){
             }
         }
         bg.r=initalr;
+        mouse.x=ivMGetX();
+        mouse.y=ivMGetY();
 
         if (j != 0){
-            bool shift = ivKIsDown(SDLK_LSHIFT) || ivKIsDown(SDLK_RSHIFT);
-            if (ivKIsPressed(SDLK_RIGHT) || (ivMIsPressed(SDL_BUTTON_LEFT) && shift)){
+            if (first){
+                lmouse=mouse;
+                first=false;
+            }
+
+            auto r = img[j-1].r;
+            img[j-1].r.x+=update.x;
+            img[j-1].r.y+=update.y;
+            img[j-1].r.w*=zoomfactor;
+            img[j-1].r.h*=zoomfactor;
+            static bool washand=false;
+                
+            if (SDL_HasIntersection(&mouse, &img[j-1].r)){
+                if (!washand){
+                    SDL_SetCursor(hand);
+                }
+                washand=true;
+            }
+            else {
+                if (washand){
+                    SDL_SetCursor(pointer);
+                    washand=false;
+                }
+            }
+
+            if (ivMIsDown(SDL_BUTTON_LEFT) && SDL_HasIntersection(&mouse,&img[j-1].r)){
+                if (lmouse.x != mouse.x){
+                    update.x+=(mouse.x-lmouse.x);
+                }
+                if (lmouse.y != mouse.y){
+                    update.y+=(mouse.y-lmouse.y);
+                }
+            }
+            bool changed=false;
+            if (ivKIsPressed(SDLK_RIGHT) || ivKIsPressed(SDLK_PAGEUP) || (ivMIsPressed(SDL_BUTTON_LEFT) && shift)){
+                img[j-1].r=r;
+                zoomfactor=1;
+                update={0,0,0,0};
+                changed=true;
                 j++;
                 if (j > img.size()){
                     j--;
                 }
                 else {
-                    setwindowasimage(img[j-1].path);
+                    setwindowasimage();
                 }
             }
-            if (ivKIsPressed(SDLK_LEFT) || (ivMIsPressed(SDL_BUTTON_RIGHT) && shift)){
+            if (ivKIsPressed(SDLK_LEFT) || ivKIsPressed(SDLK_PAGEDOWN) || (ivMIsPressed(SDL_BUTTON_RIGHT) && shift)){
+                changed=true;
+                img[j-1].r=r;
+                zoomfactor=1;
+                update={0,0,0,0};
                 j--;
                 if (j < 1){
                     j++;
                 }
                 else {
-                    setwindowasimage(img[j-1].path);
+                    setwindowasimage();
                 }
             }
-            if (ivKIsDown(SDLK_UP)){
+            if (ivKIsPressed(SDLK_HOME)){
+                if (j != 1){
+                    changed=true;
+                    img[j-1].r=r;
+                    zoomfactor=1;
+                    update={0,0,0,0};
+                    j=1;
+                    setwindowasimage();
+                }
+            }
+            if (ivKIsPressed(SDLK_END)){
+                if (j != img.size()){
+                    changed=true;
+                    img[j-1].r=r;
+                    zoomfactor=1;
+                    update={0,0,0,0};
+                    j=img.size();
+                    setwindowasimage();
+                }
+            }
+            for (size_t k=SDL_SCANCODE_1;k<=SDL_SCANCODE_9;k++){
+                if (ivKIsPressed((SDL_Scancode)k)){
+                    if ((k-29) <= img.size()){
+                        changed=true;
+                        img[j-1].r=r;
+                        zoomfactor=1;
+                        update={0,0,0,0};
+                        j=k-29;
+                        setwindowasimage();
+                    }
+                }
+            }
+            if (ivKIsDown(SDLK_UP) || (ivKIsPressed(SDLK_EQUALS) && ctrl)){
+                if (zoomfactor < 10){
+                    zoomfactor += (shift ? 0.1 : (ctrl ? 0.1 : 0.01));
+                }
+            }
+            if (ivKIsDown(SDLK_DOWN) || (ivKIsPressed(SDLK_MINUS) && ctrl)){
+                if (zoomfactor > (shift ? 0.1 : 0.1)){
+                    zoomfactor -= (shift ? 0.1 : (ctrl ? 0.1 : 0.01));
+                }
+            }
+            if (ivMGetScrlY() > 0){
                 if (zoomfactor < 10){
                     zoomfactor += (shift ? 0.1 : 0.01);
                 }
             }
-            if (ivKIsDown(SDLK_DOWN)){
+            if (ivMGetScrlY() < 0){
                 if (zoomfactor > (shift ? 0.5 : 0.1)){
                     zoomfactor -= (shift ? 0.1 : 0.01);
                 }
@@ -202,18 +327,19 @@ void ivRun(int argc,char** argv){
                 SDL_SetWindowFullscreen(window, (SDL_bool)f);
                 f=!f;
             }
-            auto r = img[j-1].r;
-            img[j-1].r.w*=zoomfactor;
-            img[j-1].r.h*=zoomfactor;
+
             img[j-1].draw();
-            img[j-1].r=r;
             if (std::stof(t.getText().substr(13)) != zoomfactor){
                 t.set(font,std::format("ZoomFactor:- {:.1f}",zoomfactor).c_str(),{121,255,0,255});
             }
             t.draw();
+            
+            if (!changed){
+                img[j-1].r=r;
+            }
         }
         SDL_RenderPresent(ivGetRenderer());
-
+        lmouse=mouse;
         ivKUpdate();
         ivMUpdate();
         SDL_Delay(16);
@@ -226,6 +352,12 @@ void ivQuit(){
     }
     if (window){
         SDL_DestroyWindow(window);
+    }
+    if (pointer){
+        SDL_FreeCursor(pointer);
+    }
+    if (hand){
+        SDL_FreeCursor(hand);
     }
     TTF_Quit();
     IMG_Quit();
